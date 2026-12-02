@@ -1,3 +1,4 @@
+using School.Domain.Pagination;
 using School.Application.Exceptions;
 using System.Security.Cryptography;
 using System.Text;
@@ -36,9 +37,9 @@ public class UserService : IUserService
         };
     }
 
-    public async Task<List<UserGetDto>> GetAllAsync()
+    public async Task<PagedList<UserGetDto>> GetAllAsync(int pageNumber, int pageSize)
     {
-        var entities = await _userRepository.GetAllAsync();
+        var entities = await _userRepository.GetAllAsync(pageNumber, pageSize);
         var result = new List<UserGetDto>();
         result.AddRange(entities.Select(user => new UserGetDto
         {
@@ -46,7 +47,7 @@ public class UserService : IUserService
             Name = user.Name,
             Email = user.Email,
         }));
-        return result;
+        return new PagedList<UserGetDto>(result, entities.CurrentPage, entities.PageSize, entities.TotalCount);
     }
 
     public async Task<UserGetDto> AddAsync(UserPostDto dto)

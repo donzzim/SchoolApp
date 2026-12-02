@@ -1,6 +1,10 @@
+using SchoolAPI.Extensions;
+using SchoolAPI.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using School.Application.DTO.Grade;
 using School.Application.Interfaces;
+using School.Infra.Ioc;
 
 namespace SchoolAPI.Controllers;
 
@@ -16,13 +20,16 @@ public class GradeController : Controller
     }
 
     [HttpGet]
-    public async Task<ActionResult> GetAllGrades()
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult> GetAllGrades([FromQuery] PaginationParams paginationParams)
     {
-        var grades = await _gradeService.GetAllAsync();
+        var grades = await _gradeService.GetAllAsync(paginationParams.PageNumber, paginationParams.PageSize);
+        Response.AddPaginationHeaders(new PaginationHeader(grades.CurrentPage, grades.PageSize, grades.TotalCount, grades.TotalPages));
         return Ok(grades);
     }
 
     [HttpGet("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> GetGradeById(int id)
     {
         var grade = await _gradeService.GetByIdAsync(id);
@@ -31,6 +38,7 @@ public class GradeController : Controller
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> DeleteGrade(int id)
     {
         var deletedGrade = await _gradeService.DeleteAsync(id);
@@ -39,6 +47,7 @@ public class GradeController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> CreateGrade(GradePostDto gradeDto)
     {
         var createdGrade = await _gradeService.AddAsync(gradeDto);
@@ -47,10 +56,22 @@ public class GradeController : Controller
     }
 
     [HttpPut]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> UpdateGrade(GradePutDto gradeDto)
     {
         var updatedGrade = await _gradeService.UpdateAsync(gradeDto);
         if (updatedGrade == null) return BadRequest();
         return Ok(updatedGrade);
+    }
+
+    [HttpGet("user/schoolclass/{id}")]
+    [Authorize(Roles = "Admin, Student")]
+    public async Task<ActionResult> GetAllGradesBySchoolClassUser([FromRoute(Name = "id")] int schoolClassId, [FromQuery] PaginationParams paginationParams)
+    {
+        var userId = User.GetUserId();
+
+        var grades = await _gradeService.GetGradesBySchoolClassUser(schoolClassId, userId, paginationParams.PageNumber, paginationParams.PageSize);
+        Response.AddPaginationHeaders(new PaginationHeader(grades.CurrentPage, grades.PageSize, grades.TotalCount, grades.TotalPages));
+        return Ok(grades);
     }
 }

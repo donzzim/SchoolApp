@@ -1,3 +1,5 @@
+using School.Domain.Pagination;
+using School.Infra.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using School.Domain.Entities;
 using School.Domain.Interfaces;
@@ -24,9 +26,10 @@ public class UserRepository : IUserRepository
         return await _context.User.FindAsync(id);
     }
 
-    public async Task<List<User>> GetAllAsync()
+    public async Task<PagedList<User>> GetAllAsync(int pageNumber, int pageSize)
     {
-        return await _context.User.ToListAsync();
+        var query = _context.User.AsNoTracking().OrderBy(x => x.Id);
+        return await PaginationHelper.CreateAsync(query, pageNumber, pageSize);
     }
 
     public async Task<User> AddAsync(User user)

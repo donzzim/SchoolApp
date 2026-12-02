@@ -4,6 +4,7 @@ using School.Application.DTO.Course;
 using School.Application.Interfaces;
 using School.Domain.Entities;
 using School.Domain.Interfaces;
+using School.Domain.Pagination;
 
 namespace School.Application.Services;
 
@@ -29,17 +30,17 @@ public class CourseService : ICourseService
         };
     }
 
-    public async Task<List<CourseGetDto>> GetAllAsync()
+    public async Task<PagedList<CourseGetDto>> GetAllAsync(int pageNumber, int pageSize)
     {
-        var entities = await _courseRepository.GetAllAsync();
-        var result = new List<CourseGetDto>();
-        result.AddRange(entities.Select(course => new CourseGetDto
+        var courses = await _courseRepository.GetAllAsync(pageNumber, pageSize);
+        var courseGetDtos = new List<CourseGetDto>();
+        courseGetDtos.AddRange(courses.Select(course => new CourseGetDto
         {
             Id = course.Id,
             Name = course.Name,
             Description = course.Description,
         }));
-        return result;
+        return new PagedList<CourseGetDto>(courseGetDtos, courses.CurrentPage, courses.PageSize, courses.TotalCount);
     }
 
     public async Task<CourseGetDto> AddAsync(CoursePostDto dto)

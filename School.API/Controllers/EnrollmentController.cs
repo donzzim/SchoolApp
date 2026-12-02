@@ -1,3 +1,6 @@
+using SchoolAPI.Extensions;
+using SchoolAPI.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using School.Application.DTO.Enrollment;
 using School.Application.Interfaces;
@@ -6,6 +9,7 @@ namespace SchoolAPI.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin")]
 public class EnrollmentController : Controller
 {
     private readonly IEnrollmentService _enrollmentService;
@@ -16,9 +20,10 @@ public class EnrollmentController : Controller
     }
 
     [HttpGet]
-    public async Task<ActionResult> GetAllEnrollments()
+    public async Task<ActionResult> GetAllEnrollments([FromQuery] PaginationParams paginationParams)
     {
-        var enrollments = await _enrollmentService.GetAllAsync();
+        var enrollments = await _enrollmentService.GetAllAsync(paginationParams.PageNumber, paginationParams.PageSize);
+        Response.AddPaginationHeaders(new PaginationHeader(enrollments.CurrentPage, enrollments.PageSize, enrollments.TotalCount, enrollments.TotalPages));
         return Ok(enrollments);
     }
 

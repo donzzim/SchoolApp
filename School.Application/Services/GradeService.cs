@@ -1,3 +1,4 @@
+using School.Domain.Pagination;
 using School.Application.Exceptions;
 using School.Application.DTO.Grade;
 
@@ -33,9 +34,9 @@ public class GradeService : IGradeService
         };
     }
 
-    public async Task<List<GradeGetDto>> GetAllAsync()
+    public async Task<PagedList<GradeGetDto>> GetAllAsync(int pageNumber, int pageSize)
     {
-        var entities = await _gradeRepository.GetAllAsync();
+        var entities = await _gradeRepository.GetAllAsync(pageNumber, pageSize);
         var result = new List<GradeGetDto>();
         result.AddRange(entities.Select(grade => new GradeGetDto
         {
@@ -45,7 +46,7 @@ public class GradeService : IGradeService
             DateGrade = grade.DateGrade,
             IsApproved = grade.IsApproved,
         }));
-        return result;
+        return new PagedList<GradeGetDto>(result, entities.CurrentPage, entities.PageSize, entities.TotalCount);
     }
 
     public async Task<GradeGetDto> AddAsync(GradePostDto dto)
@@ -55,7 +56,7 @@ public class GradeService : IGradeService
             EnrollmentId = dto.EnrollmentId,
             GradeValue = dto.GradeValue,
             IsApproved = dto.GradeValue >= 60,
-            DateGrade = DateTime.Now
+            DateGrade = DateTime.UtcNow
         };
 
         var createdGrade = await _gradeRepository.AddAsync(grade);
@@ -103,6 +104,26 @@ public class GradeService : IGradeService
             IsApproved = deleted.IsApproved,
         };
     }
+
+    public async Task<PagedList<GradeGetDto>> GetGradesBySchoolClassUser(int schoolClassId, int userId, int pageNumber, int pageSize)
+    {
+        var grades = await  _gradeRepository.GetGradesBySchoolClassUser(schoolClassId, userId, pageNumber, pageSize);
+        var gradeDTOs = new List<GradeGetDto>();
+        foreach (var grade in grades)
+        {
+            gradeDTOs.Add(new GradeGetDto
+                {
+                    Id = grade.Id,
+                    EnrollmentId = grade.EnrollmentId,
+                    GradeValue = grade.GradeValue,
+                    DateGrade = grade.DateGrade,
+                    IsApproved = grade.IsApproved,
+                }
+            );
+        }
+        return new PagedList<GradeGetDto>(gradeDTOs, grades.CurrentPage, grades.PageSize, grades.TotalCount);
+    }
+
     private async Task<int> GetCourseIdAsync(int enrollmentId)
     {
         var enrollment = await _enrollmentRepository.GetByIdAsync(enrollmentId)

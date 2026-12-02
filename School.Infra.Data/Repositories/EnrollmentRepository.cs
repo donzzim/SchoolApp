@@ -1,3 +1,5 @@
+using School.Domain.Pagination;
+using School.Infra.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using School.Domain.Entities;
 using School.Domain.Interfaces;
@@ -20,9 +22,10 @@ public class EnrollmentRepository : IEnrollmentRepository
             .FirstOrDefaultAsync(e => e.Id == id);
     }
 
-    public async Task<List<Enrollment>> GetAllAsync()
+    public async Task<PagedList<Enrollment>> GetAllAsync(int pageNumber, int pageSize)
     {
-        return await _context.Enrollment.Include(e => e.User).Include(e => e.SchoolClass).ToListAsync();
+        var query = _context.Enrollment.Include(e => e.User).Include(e => e.SchoolClass).Where(x => x.Deleted == false).AsNoTracking().OrderBy(x => x.Id);
+        return await PaginationHelper.CreateAsync(query, pageNumber, pageSize);
     }
 
     public async Task<Enrollment> AddAsync(Enrollment enrollment)

@@ -1,6 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using SchoolAPI.Extensions;
+using SchoolAPI.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using School.Application.DTO.SchoolClass;
 using School.Application.Interfaces;
+using School.Infra.Ioc;
 
 namespace SchoolAPI.Controllers;
 
@@ -16,6 +20,7 @@ public class SchoolClassController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> CreateSchoolClass(SchoolClassPostDto schoolClassPostDto)
     {
         var createdSchoolClass = await _schoolClassService.AddAsync(schoolClassPostDto);
@@ -23,6 +28,7 @@ public class SchoolClassController : Controller
     }
 
     [HttpPut]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> UpdateSchoolClass(SchoolClassPutDto schoolClassPutDto)
     {
         var updatedSchoolClass = await _schoolClassService.UpdateAsync(schoolClassPutDto);
@@ -30,6 +36,7 @@ public class SchoolClassController : Controller
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> DeleteSchoolClass(int id)
     {
         var deletedSchoolClass = await _schoolClassService.DeleteAsync(id);
@@ -37,6 +44,7 @@ public class SchoolClassController : Controller
     }
 
     [HttpGet("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> GetSchoolClassById(int id)
     {
         var schoolClass = await _schoolClassService.GetByIdAsync(id);
@@ -44,9 +52,21 @@ public class SchoolClassController : Controller
     }
 
     [HttpGet]
-    public async Task<ActionResult> GetAllSchoolClasses()
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult> GetAllSchoolClasses([FromQuery] PaginationParams paginationParams)
     {
-        var schoolClasses = await _schoolClassService.GetAllAsync();
+        var schoolClasses = await _schoolClassService.GetAllAsync(paginationParams.PageNumber, paginationParams.PageSize);
+        Response.AddPaginationHeaders(new PaginationHeader(schoolClasses.CurrentPage, schoolClasses.PageSize, schoolClasses.TotalCount, schoolClasses.TotalPages));
+        return Ok(schoolClasses);
+    }
+    [HttpGet("user")]
+    [Authorize(Roles = "Admin, Student")]
+    public async Task<ActionResult> GetAllSchoolClassesByUser([FromQuery] PaginationParams paginationParams)
+    {
+        var userId = User.GetUserId();
+
+        var schoolClasses = await _schoolClassService.GetSchoolClassesByUser(userId, paginationParams.PageNumber, paginationParams.PageSize);
+        Response.AddPaginationHeaders(new PaginationHeader(schoolClasses.CurrentPage, schoolClasses.PageSize, schoolClasses.TotalCount, schoolClasses.TotalPages));
         return Ok(schoolClasses);
     }
 }

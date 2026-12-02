@@ -1,3 +1,4 @@
+using School.Domain.Pagination;
 using School.Application.Exceptions;
 using School.Application.DTO.SchoolClass;
 using School.Application.DTO.Enrollment;
@@ -42,9 +43,9 @@ public class EnrollmentService : IEnrollmentService
         };
     }
 
-    public async Task<List<EnrollmentGetDetailDto>> GetAllAsync()
+    public async Task<PagedList<EnrollmentGetDetailDto>> GetAllAsync(int pageNumber, int pageSize)
     {
-        var enrollments = await _enrollmentRepository.GetAllAsync();
+        var enrollments = await _enrollmentRepository.GetAllAsync(pageNumber, pageSize);
         var enrollmentsGetDetailsDto = new List<EnrollmentGetDetailDto>();
         enrollmentsGetDetailsDto.AddRange(enrollments.Select(enrollment => new EnrollmentGetDetailDto
         {
@@ -65,7 +66,7 @@ public class EnrollmentService : IEnrollmentService
                 Description = enrollment.SchoolClass.Description,
             }
         }));
-        return enrollmentsGetDetailsDto;
+        return new PagedList<EnrollmentGetDetailDto>(enrollmentsGetDetailsDto, enrollments.CurrentPage, enrollments.PageSize, enrollments.TotalCount);
     }
 
     public async Task<EnrollmentGetDto> AddAsync(EnrollmentPostDto dto)

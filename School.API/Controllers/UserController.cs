@@ -1,3 +1,4 @@
+using SchoolAPI.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using School.Application.DTO.User;
@@ -21,9 +22,10 @@ public class UserController : Controller
     }
 
     [HttpGet]
-    public async Task<ActionResult> GetAllUsers()
+    public async Task<ActionResult> GetAllUsers([FromQuery] PaginationParams paginationParams)
     {
-        var users = await _userService.GetAllAsync();
+        var users = await _userService.GetAllAsync(paginationParams.PageNumber, paginationParams.PageSize);
+        Response.AddPaginationHeaders(new PaginationHeader(users.CurrentPage, users.PageSize, users.TotalCount, users.TotalPages));
         return Ok(users);
     }
 

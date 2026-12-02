@@ -1,11 +1,15 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using School.Application.DTO.Course;
 using School.Application.Interfaces;
+using SchoolAPI.Extensions;
+using SchoolAPI.Models;
 
 namespace SchoolAPI.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin")]
 public class CourseController : Controller
 {
     private readonly ICourseService _courseService;
@@ -15,9 +19,12 @@ public class CourseController : Controller
     }
 
     [HttpGet]
-    public async Task<ActionResult> GetAllCourses()
+    public async Task<ActionResult> GetAllCourses([FromQuery] PaginationParams paginationParams)
     {
-        var courses = await _courseService.GetAllAsync();
+        var courses = await _courseService.GetAllAsync(paginationParams.PageNumber, paginationParams.PageSize);
+
+        Response.AddPaginationHeaders(new PaginationHeader(courses.CurrentPage, courses.PageSize, courses.TotalCount, courses.TotalPages));
+
         return Ok(courses);
     }
 

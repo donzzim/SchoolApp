@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using School.Domain.Entities;
 using School.Domain.Interfaces;
+using School.Domain.Pagination;
 using School.Infra.Data.Context;
+using School.Infra.Data.Helpers;
 
 namespace School.Infra.Data.Repositories;
 
@@ -18,9 +20,10 @@ public class CourseRepository : ICourseRepository
         return await _context.Course.FindAsync(id);
     }
 
-    public async Task<List<Course>> GetAllAsync()
+    public async Task<PagedList<Course>> GetAllAsync(int pageNumber, int pageSize)
     {
-        return await _context.Course.ToListAsync();
+        var query = _context.Course.Where(x => x.Deleted == false).AsNoTracking().OrderBy(x => x.Id);
+        return await PaginationHelper.CreateAsync(query, pageNumber, pageSize);
     }
 
     public async Task<Course> AddAsync(Course course)

@@ -1,3 +1,5 @@
+using School.Domain.Pagination;
+using School.Infra.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using School.Domain.Entities;
 using School.Domain.Interfaces;
@@ -19,9 +21,10 @@ public class SchoolClassRepository : ISchoolClassRepository
         return await _context.SchoolClasses.Include(c => c.Course).FirstOrDefaultAsync(c => c.Id == id);
     }
 
-    public async Task<List<SchoolClass>> GetAllAsync()
+    public async Task<PagedList<SchoolClass>> GetAllAsync(int pageNumber, int pageSize)
     {
-        return await _context.SchoolClasses.Include(x => x.Course).Where((x => x.Deleted == false)).ToListAsync();
+        var query = _context.SchoolClasses.Include(x => x.Course).Where((x => x.Deleted == false)).AsNoTracking().OrderBy(x => x.Id);
+        return await PaginationHelper.CreateAsync(query, pageNumber, pageSize);
     }
 
     public async Task<SchoolClass> AddAsync(SchoolClass c)
@@ -54,5 +57,11 @@ public class SchoolClassRepository : ISchoolClassRepository
         _context.SchoolClasses.Update(entity);
         await _context.SaveChangesAsync();
         return entity;
+    }
+
+    public async Task<PagedList<SchoolClass>> GetSchoolClassByUser(int userId, int pageNumber, int pageSize)
+    {
+        var query = _context.SchoolClasses.Include(s => s.Course).Where(s => s.Deleted == false && s.Enrollments.Any(e => e.UserId == userId)).AsNoTracking().OrderBy(x => x.Id);
+        return await PaginationHelper.CreateAsync(query, pageNumber, pageSize);
     }
 }

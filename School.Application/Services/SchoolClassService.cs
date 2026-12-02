@@ -1,3 +1,4 @@
+using School.Domain.Pagination;
 using School.Application.DTO.SchoolClass;
 using School.Application.DTO.Course;
 using School.Application.Exceptions;
@@ -11,11 +12,13 @@ public class SchoolClassService : ISchoolClassService
 {
     private readonly ISchoolClassRepository _schoolClassRepository;
     private readonly ICourseRepository _courseRepository;
+    private readonly IUserRepository _userRepository;
 
-    public SchoolClassService(ISchoolClassRepository schoolClassRepository,  ICourseRepository courseRepository)
+    public SchoolClassService(ISchoolClassRepository schoolClassRepository,  ICourseRepository courseRepository, IUserRepository userRepository)
     {
         _schoolClassRepository = schoolClassRepository;
         _courseRepository = courseRepository;
+        _userRepository = userRepository;
     }
 
     public async Task<SchoolClassGetDetailDto?> GetByIdAsync(int id)
@@ -36,9 +39,9 @@ public class SchoolClassService : ISchoolClassService
         };
     }
 
-    public async Task<List<SchoolClassGetDto>> GetAllAsync()
+    public async Task<PagedList<SchoolClassGetDto>> GetAllAsync(int pageNumber, int pageSize)
     {
-        var entities = await _schoolClassRepository.GetAllAsync();
+        var entities = await _schoolClassRepository.GetAllAsync(pageNumber, pageSize);
         var result = new List<SchoolClassGetDto>();
         result.AddRange(entities.Select(schoolClass => new SchoolClassGetDto
         {
@@ -47,7 +50,7 @@ public class SchoolClassService : ISchoolClassService
             Description = schoolClass.Description,
             CourseId = schoolClass.CourseId,
         }));
-        return result;
+        return new PagedList<SchoolClassGetDto>(result, entities.CurrentPage, entities.PageSize, entities.TotalCount);
     }
 
     public async Task<SchoolClassGetDto> AddAsync(SchoolClassPostDto dto)
@@ -108,5 +111,28 @@ public class SchoolClassService : ISchoolClassService
         };
     }
 
+    public async Task<PagedList<SchoolClassGetDetailDto>> GetSchoolClassesByUser(int userId, int pageNumber, int pageSize)
+    {
+        var user = await _userRepository.GetByIdAsync(userId);
+        if (user == null) throw new NotFoundException("User not found");
 
+        var schoolClasses = await _schoolClassRepository.GetSchoolClassByUser(userId, pageNumber, pageSize);
+
+        var schoolClassGetDetailDTO = new List<SchoolClassGetDetailDto>();
+
+        schoolClassGetDetailDTO.AddRange(schoolClasses.Select(schoolClass => new SchoolClassGetDetailDto
+        {
+            Id = schoolClass.Id,
+            Name =  schoolClass.Name,
+            Description = schoolClass.Description,
+            Course = new CourseGetDto
+            {
+                Id = schoolClass.Course.Id,
+                Name = schoolClass.Course.Name,
+                Description =  schoolClass.Course.Description
+            }
+        }));
+
+        return new PagedList<SchoolClassGetDetailDto>(schoolClassGetDetailDTO, schoolClasses.CurrentPage, schoolClasses.PageSize, schoolClasses.TotalCount);
+    }
 }

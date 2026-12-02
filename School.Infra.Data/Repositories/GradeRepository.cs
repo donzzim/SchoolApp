@@ -1,3 +1,5 @@
+using School.Domain.Pagination;
+using School.Infra.Data.Helpers;
 using Microsoft.EntityFrameworkCore;
 using School.Domain.Entities;
 using School.Domain.Interfaces;
@@ -19,9 +21,10 @@ public class GradeRepository : IGradeRepository
         return await _context.Grade.FindAsync(id);
     }
 
-    public async Task<List<Grade>> GetAllAsync()
+    public async Task<PagedList<Grade>> GetAllAsync(int pageNumber, int pageSize)
     {
-        return await _context.Grade.ToListAsync();
+        var query = _context.Grade.AsNoTracking().OrderBy(x => x.Id);
+        return await PaginationHelper.CreateAsync(query, pageNumber, pageSize);
     }
 
     public async Task<Grade> AddAsync(Grade grade)
@@ -54,5 +57,11 @@ public class GradeRepository : IGradeRepository
         _context.Grade.Update(entity);
         await _context.SaveChangesAsync();
         return entity;
+    }
+
+    public async Task<PagedList<Grade>> GetGradesBySchoolClassUser(int schoolClassId, int userId, int pageNumber, int pageSize)
+    {
+        var query = _context.Grade.Where(x => x.Deleted == false && x.Enrollment.SchoolClassId == schoolClassId && x.Enrollment.UserId == userId).AsNoTracking().OrderBy(x => x.Id);
+        return await PaginationHelper.CreateAsync(query, pageNumber, pageSize);
     }
 }
